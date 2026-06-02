@@ -5,33 +5,140 @@
     <style>
         body {
             background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            min-height: 100vh;
             margin: 0;
-            height: 100vh;
-            flex-direction: column;
-            align-items: center;
             font-family: 'Segoe UI', sans-serif;
             color: #333;
-            margin-left: 30px;
-            margin-bottom: 7px;
-            margin-top: 10px;
         }
 
-        h5 {
-            font-size: 48px;
-            margin: 0;
+        header { padding: 16px; }
+        nav { display: flex; gap: 8px; }
+
+        .button-container {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.5);
+            cursor: pointer;
+            font-size: 15px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .button-container:hover { background: rgba(255,255,255,0.8); }
+
+        .tabs-container { padding: 16px; }
+        .tab { display: none; }
+        .tab.active { display: block; }
+
+        .cell {
+            background: rgba(255,255,255,0.5);
+            border-radius: 12px;
+            padding: 20px 24px;
+            max-width: 520px;
         }
 
-        p {
-            font-size: 20px;
+        h2 { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
+
+        #weather-result p { margin: 5px 0; font-size: 15px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+            font-size: 14px;
+        }
+        th {
+            text-align: left;
+            padding: 6px 8px;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
             color: #555;
         }
+        td {
+            padding: 5px 8px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+        tr:last-child td { border-bottom: none; }
     </style>
 </head>
 <body>
+    <header>
+        <nav>
+            <button class="button-container" data-target="tab1">Я</button>
+            <button class="button-container" data-target="tab2">О мне</button>
+            <button class="button-container" data-target="tab3">Погода</button>
+        </nav>
+    </header>
+    <div class="tabs-container">
+        <div id="tab1" class="tab active">
+            <div class="cell">
+                <h2>Меня зовут Андрей, я студент</h2>
+            </div>
+        </div>
+        <div id="tab2" class="tab">
+            <div class="cell">
+                <h2>я студент</h2>
+            </div>
+        </div>
+        <div id="tab3" class="tab">
+            <div class="cell">
+                <h2>Погода Ставрополь</h2>
+                <div id="weather-result">загрузка...</div>
+            </div>
+        </div>
+    </div>
 
-    <h5>я</h5>
-    <p>бембембем</p>
-    <h5> не я</h5>
-    <p>бамбамбам</p>
+    <script>
+        const LAT = 45.04;
+        const LON = 41.97;
+
+        async function loadWeather() {
+            const result = document.getElementById('weather-result');
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=auto&forecast_days=1`;
+
+            const res = await fetch(url);
+            const data = await res.json();
+
+            const temp = data.current.temperature_2m;
+            const wind = data.current.wind_speed_10m;
+
+            const hours = data.hourly.time.slice(0, 8);
+            const temps = data.hourly.temperature_2m.slice(0, 8);
+            const humidity = data.hourly.relative_humidity_2m.slice(0, 8);
+            const winds = data.hourly.wind_speed_10m.slice(0, 8);
+
+            const rows = hours.map((t, i) => {
+                const time = t.split('T')[1];
+                return `<tr>
+                    <td>${time}</td>
+                    <td>${temps[i]}°C</td>
+                    <td>${humidity[i]}%</td>
+                    <td>${winds[i]} км/ч</td>
+                </tr>`;
+            }).join('');
+
+            result.innerHTML = `
+                <p>🌡️ Сейчас: <b>${temp}°C</b> &nbsp; 💨 Ветер: <b>${wind} км/ч</b></p>
+                <table>
+                    <tr>
+                        <th>Время</th>
+                        <th>🌡️ Темп</th>
+                        <th>💧 Влажность</th>
+                        <th>💨 Ветер</th>
+                    </tr>
+                    ${rows}
+                </table>
+            `;
+        }
+
+        document.querySelectorAll('button[data-target]').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.classList.toggle('active', tab.id === button.dataset.target);
+                });
+                if (button.dataset.target === 'tab3') {
+                    loadWeather();
+                }
+            });
+        });
+    </script>
 </body>
 </html>
